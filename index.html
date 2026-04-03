@@ -511,6 +511,19 @@
       </select>
     </div>
     <div class="form-group">
+      <label>繰り返し</label>
+      <select id="evRepeat">
+        <option value="none">なし</option>
+        <option value="weekly">毎週</option>
+        <option value="biweekly">隔週</option>
+        <option value="monthly">毎月</option>
+      </select>
+    </div>
+    <div class="form-group" id="repeatUntilGroup" style="display:none;">
+      <label>繰り返し終了日（任意）</label>
+      <input type="date" id="evRepeatUntil">
+    </div>
+    <div class="form-group">
       <label>メモ（任意）</label>
       <textarea id="evMemo" placeholder="会場・チャンネルなど"></textarea>
     </div>
@@ -602,6 +615,47 @@
     renderEventList();
   }
 
+  // ===== Expand recurring events for a date range =====
+  function getExpandedEvents(startDate, endDate) {
+    const expanded = [];
+    const startMs = new Date(startDate).getTime();
+    const endMs = new Date(endDate).getTime();
+
+    for (const ev of events) {
+      // Always include the original event date
+      const evDate = new Date(ev.date);
+      if (evDate.getTime() >= startMs && evDate.getTime() <= endMs) {
+        expanded.push({ ...ev, _originalId: ev.id });
+      }
+
+      // Generate recurring instances
+      if (ev.repeat && ev.repeat !== 'none') {
+        const limitDate = ev.repeatUntil ? new Date(ev.repeatUntil) : new Date(endDate);
+        const effectiveEnd = limitDate.getTime() < endMs ? limitDate.getTime() : endMs;
+        let cursor = new Date(ev.date);
+
+        for (let safety = 0; safety < 200; safety++) {
+          if (ev.repeat === 'weekly') cursor.setDate(cursor.getDate() + 7);
+          else if (ev.repeat === 'biweekly') cursor.setDate(cursor.getDate() + 14);
+          else if (ev.repeat === 'monthly') cursor.setMonth(cursor.getMonth() + 1);
+          else break;
+
+          if (cursor.getTime() > effectiveEnd) break;
+          if (cursor.getTime() < startMs) continue;
+
+          const dateStr = `${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,'0')}-${String(cursor.getDate()).padStart(2,'0')}`;
+          expanded.push({
+            ...ev,
+            date: dateStr,
+            _originalId: ev.id,
+            _isRecurrence: true
+          });
+        }
+      }
+    }
+    return expanded;
+  }
+
   function renderCalendar() {
     const grid = document.getElementById('calendarGrid');
     grid.innerHTML = '';
@@ -613,6 +667,15 @@
 
     const totalCells = Math.ceil((startDay + daysInMonth) / 7) * 7;
 
+    // Calculate visible date range for recurring expansion
+    let vStartYear = currentYear, vStartMonth = currentMonth - 1;
+    if (vStartMonth < 0) { vStartMonth = 11; vStartYear--; }
+    let vEndYear = currentYear, vEndMonth = currentMonth + 1;
+    if (vEndMonth > 11) { vEndMonth = 0; vEndYear++; }
+    const rangeStart = `${vStartYear}-${String(vStartMonth+1).padStart(2,'0')}-01`;
+    const rangeEnd = `${vEndYear}-${String(vEndMonth+1).padStart(2,'0')}-28`;
+    const expandedEvents = getExpandedEvents(rangeStart, rangeEnd);
+
     for (let i = 0; i < totalCells; i++) {
       const cell = document.createElement('div');
       cell.className = 'day-cell';
@@ -620,14 +683,12 @@
       let year, month, day;
 
       if (i < startDay) {
-        // Previous month
         day = daysInPrev - startDay + i + 1;
         month = currentMonth - 1;
         year = currentYear;
         if (month < 0) { month = 11; year--; }
         cell.classList.add('other-month');
       } else if (i >= startDay + daysInMonth) {
-        // Next month
         day = i - startDay - daysInMonth + 1;
         month = currentMonth + 1;
         year = currentYear;
@@ -639,7 +700,6 @@
         year = currentYear;
       }
 
-      // Today highlight
       if (year === today.getFullYear() && month === today.getMonth() && day === today.getDate()) {
         cell.classList.add('today');
       }
@@ -651,13 +711,12 @@
       num.textContent = day;
       cell.appendChild(num);
 
-      // Events on this day
-      const dayEvents = events.filter(e => e.date === dateStr);
+      const dayEvents = expandedEvents.filter(e => e.date === dateStr);
       dayEvents.forEach(ev => {
         const dot = document.createElement('span');
         dot.className = `event-dot cat-${ev.category}`;
-        dot.textContent = ev.title;
-        dot.onclick = (e) => { e.stopPropagation(); openEdit(ev.id); };
+        dot.textContent = (ev._isRecurrence ? '🔁 ' : '') + ev.title;
+        dot.onclick = (e) => { e.stopPropagation(); openEdit(ev._originalId); };
         cell.appendChild(dot);
       });
 
@@ -671,9 +730,10 @@
     const title = document.getElementById('eventListTitle');
     title.textContent = `${currentYear}年${currentMonth + 1}月の予定`;
 
-    const monthStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
-    const monthEvents = events
-      .filter(e => e.date.startsWith(monthStr))
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const rangeStart = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-01`;
+    const rangeEnd = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${daysInMonth}`;
+    const monthEvents = getExpandedEvents(rangeStart, rangeEnd)
       .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 
     if (monthEvents.length === 0) {
@@ -681,18 +741,27 @@
       return;
     }
 
+    const catLabels = { live: 'LIVE', tv: 'TV/配信', release: 'リリース', event: 'イベント', other: 'その他' };
+    const repeatLabels = { weekly: '毎週', biweekly: '隔週', monthly: '毎月' };
+
     list.innerHTML = monthEvents.map(ev => {
-      const catLabels = { live: 'LIVE', tv: 'TV/配信', release: 'リリース', event: 'イベント', other: 'その他' };
       const timeStr = ev.time ? ` ${ev.time}` : '';
-      return `<div class="event-list-item" onclick="openEdit('${ev.id}')">
+      const repeatTag = (ev.repeat && ev.repeat !== 'none') ? ` 🔁${repeatLabels[ev.repeat] || ''}` : '';
+      return `<div class="event-list-item" onclick="openEdit('${ev._originalId}')">
         <span class="eli-date">${ev.date.slice(5)}${timeStr}</span>
         <span class="eli-cat cat-${ev.category}">${catLabels[ev.category] || ev.category}</span>
-        <span class="eli-title">${escapeHtml(ev.title)}</span>
+        <span class="eli-title">${escapeHtml(ev.title)}${repeatTag}</span>
       </div>`;
     }).join('');
   }
 
   // ===== Modal =====
+  // ===== Repeat UI toggle =====
+  document.getElementById('evRepeat').onchange = () => {
+    const val = document.getElementById('evRepeat').value;
+    document.getElementById('repeatUntilGroup').style.display = val === 'none' ? 'none' : 'block';
+  };
+
   function openAdd(dateStr) {
     editingId = null;
     document.getElementById('modalTitle').textContent = '予定を追加';
@@ -700,6 +769,9 @@
     document.getElementById('evDate').value = dateStr || '';
     document.getElementById('evTime').value = '';
     document.getElementById('evCategory').value = 'live';
+    document.getElementById('evRepeat').value = 'none';
+    document.getElementById('evRepeatUntil').value = '';
+    document.getElementById('repeatUntilGroup').style.display = 'none';
     document.getElementById('evMemo').value = '';
     document.getElementById('deleteBtn').style.display = 'none';
     showModal();
@@ -714,6 +786,9 @@
     document.getElementById('evDate').value = ev.date;
     document.getElementById('evTime').value = ev.time || '';
     document.getElementById('evCategory').value = ev.category;
+    document.getElementById('evRepeat').value = ev.repeat || 'none';
+    document.getElementById('evRepeatUntil').value = ev.repeatUntil || '';
+    document.getElementById('repeatUntilGroup').style.display = (ev.repeat && ev.repeat !== 'none') ? 'block' : 'none';
     document.getElementById('evMemo').value = ev.memo || '';
     document.getElementById('deleteBtn').style.display = 'inline-block';
     showModal();
@@ -743,6 +818,8 @@
     const date = document.getElementById('evDate').value;
     const time = document.getElementById('evTime').value;
     const category = document.getElementById('evCategory').value;
+    const repeat = document.getElementById('evRepeat').value;
+    const repeatUntil = document.getElementById('evRepeatUntil').value;
     const memo = document.getElementById('evMemo').value.trim();
 
     if (!title) { showToast('タイトルを入力してください'); return; }
@@ -751,11 +828,11 @@
     if (editingId) {
       const idx = events.findIndex(e => e.id === editingId);
       if (idx !== -1) {
-        events[idx] = { ...events[idx], title, date, time, category, memo };
+        events[idx] = { ...events[idx], title, date, time, category, memo, repeat, repeatUntil };
       }
       showToast('更新しました');
     } else {
-      events.push({ id: generateId(), title, date, time, category, memo });
+      events.push({ id: generateId(), title, date, time, category, memo, repeat, repeatUntil });
       showToast('追加しました');
     }
 
@@ -799,7 +876,6 @@
       if (ev.time) {
         const t = ev.time.replace(':', '') + '00';
         dtStart = `DTSTART;TZID=Asia/Tokyo:${dtDate}T${t}`;
-        // Default 2 hour duration
         const startH = parseInt(ev.time.split(':')[0]);
         const startM = parseInt(ev.time.split(':')[1]);
         let endH = startH + 2;
@@ -822,6 +898,19 @@
       ics.push(dtEnd);
       ics.push(`SUMMARY:${escapeIcs(ev.title)}`);
       if (desc) ics.push(`DESCRIPTION:${escapeIcs(desc)}`);
+
+      // RRULE for recurring events
+      if (ev.repeat && ev.repeat !== 'none') {
+        let rrule = '';
+        if (ev.repeat === 'weekly') rrule = 'RRULE:FREQ=WEEKLY';
+        else if (ev.repeat === 'biweekly') rrule = 'RRULE:FREQ=WEEKLY;INTERVAL=2';
+        else if (ev.repeat === 'monthly') rrule = 'RRULE:FREQ=MONTHLY';
+        if (ev.repeatUntil) {
+          rrule += `;UNTIL=${ev.repeatUntil.replace(/-/g,'')}T235959Z`;
+        }
+        if (rrule) ics.push(rrule);
+      }
+
       ics.push('END:VEVENT');
     });
 
