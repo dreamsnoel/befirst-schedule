@@ -517,6 +517,7 @@
         <option value="weekly">毎週</option>
         <option value="biweekly">隔週</option>
         <option value="monthly">毎月</option>
+        <option value="yearly">毎年</option>
       </select>
     </div>
     <div class="form-group" id="repeatUntilGroup" style="display:none;">
@@ -638,6 +639,7 @@
           if (ev.repeat === 'weekly') cursor.setDate(cursor.getDate() + 7);
           else if (ev.repeat === 'biweekly') cursor.setDate(cursor.getDate() + 14);
           else if (ev.repeat === 'monthly') cursor.setMonth(cursor.getMonth() + 1);
+          else if (ev.repeat === 'yearly') cursor.setFullYear(cursor.getFullYear() + 1);
           else break;
 
           if (cursor.getTime() > effectiveEnd) break;
@@ -742,7 +744,7 @@
     }
 
     const catLabels = { live: 'LIVE', tv: 'TV/配信', release: 'リリース', event: 'イベント', other: 'その他' };
-    const repeatLabels = { weekly: '毎週', biweekly: '隔週', monthly: '毎月' };
+    const repeatLabels = { weekly: '毎週', biweekly: '隔週', monthly: '毎月', yearly: '毎年' };
 
     list.innerHTML = monthEvents.map(ev => {
       const timeStr = ev.time ? ` ${ev.time}` : '';
@@ -905,6 +907,7 @@
         if (ev.repeat === 'weekly') rrule = 'RRULE:FREQ=WEEKLY';
         else if (ev.repeat === 'biweekly') rrule = 'RRULE:FREQ=WEEKLY;INTERVAL=2';
         else if (ev.repeat === 'monthly') rrule = 'RRULE:FREQ=MONTHLY';
+        else if (ev.repeat === 'yearly') rrule = 'RRULE:FREQ=YEARLY';
         if (ev.repeatUntil) {
           rrule += `;UNTIL=${ev.repeatUntil.replace(/-/g,'')}T235959Z`;
         }
