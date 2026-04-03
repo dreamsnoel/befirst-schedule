@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BE:FIRST Schedule</title>
+<style>
+  :root {
+    --primary: #1a1a2e;
+    --accent: #e94560;
+    --accent-light: #ff6b81;
+    --bg: #0f0f23;
+    --card: #16213e;
+    --text: #eee;
+    --text-muted: #aaa;
+    --border: #2a2a4a;
+    --success: #00d2d3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ===== Header ===== */
+  header {
+    background: linear-gradient(135deg, var(--primary), #0a0a1a);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--accent);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+  }
+
+  .header-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-accent:hover { background: var(--accent-light); transform: translateY(-1px); }
+
+  .btn-success {
+    background: var(--success);
+    color: #111;
+  }
+  .btn-success:hover { background: #00e6e6; transform: translateY(-1px); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== Navigation ===== */
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 12px;
+    background: var(--primary);
+  }
+
+  .nav-bar button {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  .nav-bar button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .nav-bar .month-label {
+    font-size: 1.2rem;
+    font-weight: 700;
+    min-width: 180px;
+    text-align: center;
+  }
+
+  .today-btn {
+    background: var(--accent) !important;
+    color: #fff !important;
+    border: none !important;
+    font-size: 0.8rem !important;
+    padding: 5px 12px !important;
+  }
+
+  /* ===== Calendar Grid ===== */
+  .calendar-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 10px;
+    overflow: hidden;
+  }
+
+  .weekday-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 8px 0;
+    color: var(--text-muted);
+  }
+  .weekday-header span:first-child { color: var(--accent); }
+  .weekday-header span:last-child { color: #4dabf7; }
+
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+  }
+
+  .day-cell {
+    min-height: 80px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .day-cell:hover { border-color: var(--accent); }
+  .day-cell.other-month { opacity: 0.3; }
+  .day-cell.today { border: 2px solid var(--accent); background: rgba(233,69,96,0.08); }
+
+  .day-number {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 2px 4px;
+  }
+  .day-cell:nth-child(7n+1) .day-number { color: var(--accent); }
+  .day-cell:nth-child(7n) .day-number { color: #4dabf7; }
+
+  .event-dot {
+    display: block;
+    font-size: 0.65rem;
+    padding: 1px 4px;
+    margin: 1px 0;
+    border-radius: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    max-width: 100%;
+  }
+
+  /* Category colors */
+  .cat-live { background: #e94560; color: #fff; }
+  .cat-tv { background: #4dabf7; color: #fff; }
+  .cat-release { background: #ffd43b; color: #111; }
+  .cat-event { background: #51cf66; color: #111; }
+  .cat-other { background: #868e96; color: #fff; }
+
+  /* ===== Modal ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+  }
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 90%;
+    max-width: 420px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal h2 {
+    font-size: 1.1rem;
+    margin-bottom: 16px;
+    color: var(--accent-light);
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.9rem;
+  }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    justify-content: flex-end;
+  }
+
+  .btn-danger {
+    background: #c0392b;
+    color: #fff;
+  }
+  .btn-danger:hover { background: #e74c3c; }
+
+  /* ===== Event List ===== */
+  .event-list-section {
+    max-width: 1000px;
+    margin: 16px auto;
+    padding: 0 10px;
+  }
+
+  .event-list-section h2 {
+    font-size: 1rem;
+    color: var(--accent-light);
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .event-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .event-list-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--card);
+    border-radius: 6px;
+    border-left: 4px solid var(--accent);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .event-list-item:hover { background: #1e2a4a; }
+
+  .event-list-item .eli-date {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    min-width: 90px;
+  }
+  .event-list-item .eli-cat {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  .event-list-item .eli-title {
+    font-size: 0.85rem;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--success);
+    color: #111;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    z-index: 200;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ===== Bulk Import Modal ===== */
+  .bulk-modal {
+    width: 90%;
+    max-width: 520px;
+  }
+
+  .bulk-modal textarea {
+    width: 100%;
+    min-height: 200px;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.85rem;
+    font-family: monospace;
+    resize: vertical;
+    line-height: 1.6;
+  }
+  .bulk-modal textarea:focus { outline: none; border-color: var(--accent); }
+
+  .bulk-modal .format-hint {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin: 8px 0 12px;
+    line-height: 1.5;
+    background: rgba(255,255,255,0.03);
+    padding: 8px 10px;
+    border-radius: 6px;
+  }
+  .bulk-modal .format-hint code {
+    display: block;
+    color: var(--accent-light);
+    margin: 4px 0;
+  }
+
+  .preview-list {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 10px;
+  }
+  .preview-item {
+    font-size: 0.8rem;
+    padding: 4px 8px;
+    border-left: 3px solid var(--accent);
+    margin: 4px 0;
+    background: rgba(255,255,255,0.03);
+    border-radius: 0 4px 4px 0;
+  }
+  .preview-item .pi-date { color: var(--success); }
+  .preview-item .pi-cat { color: var(--accent-light); }
+  .preview-count {
+    font-size: 0.85rem;
+    color: var(--success);
+    font-weight: 700;
+    margin-top: 8px;
+  }
+
+  .btn-warning {
+    background: #f59f00;
+    color: #111;
+  }
+  .btn-warning:hover { background: #fcc419; }
+
+  .btn-gear {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    font-size: 1rem;
+    padding: 6px 10px;
+  }
+  .btn-gear:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ===== Settings Modal ===== */
+  .settings-modal .setting-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .settings-modal .setting-row label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    min-width: 100px;
+  }
+  .settings-modal .setting-row input {
+    flex: 1;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  .settings-modal .setting-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .settings-preview {
+    text-align: center;
+    padding: 12px;
+    margin-bottom: 12px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+  }
+  .settings-preview .preview-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 600px) {
+    .day-cell { min-height: 50px; }
+    .event-dot { font-size: 0.55rem; }
+    header h1 { font-size: 1.1rem; }
+    .modal { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BE:FIRST Schedule</h1>
+  <div class="header-buttons">
+    <button class="btn btn-accent" id="addBtn">＋ 予定を追加</button>
+    <button class="btn btn-warning" id="bulkBtn">📋 コピペ一括登録</button>
+    <button class="btn btn-success" id="exportIcsBtn">📅 Googleカレンダーに書き出す</button>
+    <button class="btn btn-gear" id="settingsBtn" title="設定">⚙</button>
+  </div>
+</header>
+
+<div class="nav-bar">
+  <button id="prevMonth">◀</button>
+  <span class="month-label" id="monthLabel"></span>
+  <button id="nextMonth">▶</button>
+  <button class="today-btn" id="todayBtn">今日</button>
+</div>
+
+<div class="calendar-container">
+  <div class="weekday-header">
+    <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+  </div>
+  <div class="calendar-grid" id="calendarGrid"></div>
+</div>
+
+<div class="event-list-section">
+  <h2 id="eventListTitle">今月の予定</h2>
+  <div class="event-list" id="eventList"></div>
+</div>
+
+<!-- Add / Edit Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">予定を追加</h2>
+    <div class="form-group">
+      <label>タイトル</label>
+      <input type="text" id="evTitle" placeholder="例: BE:FIRST ライブ大阪">
+    </div>
+    <div class="form-group">
+      <label>日付</label>
+      <input type="date" id="evDate">
+    </div>
+    <div class="form-group">
+      <label>時間（任意）</label>
+      <input type="time" id="evTime">
+    </div>
+    <div class="form-group">
+      <label>カテゴリ</label>
+      <select id="evCategory">
+        <option value="live">ライブ / コンサート</option>
+        <option value="tv">テレビ / 配信</option>
+        <option value="release">リリース / 発売</option>
+        <option value="event">イベント</option>
+        <option value="other">その他</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>メモ（任意）</label>
+      <textarea id="evMemo" placeholder="会場・チャンネルなど"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="deleteBtn" style="display:none;">削除</button>
+      <button class="btn btn-outline" id="cancelBtn">キャンセル</button>
+      <button class="btn btn-accent" id="saveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal settings-modal">
+    <h2>⚙ 設定</h2>
+    <div class="settings-preview">
+      <span class="preview-title" id="settingsPreviewTitle">BE:FIRST Schedule</span>
+    </div>
+    <div class="setting-row">
+      <label>アーティスト名</label>
+      <input type="text" id="settingArtist" placeholder="例: BE:FIRST">
+    </div>
+    <div class="setting-row">
+      <label>アプリ名</label>
+      <input type="text" id="settingAppName" placeholder="例: Schedule">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="settingsCancelBtn">キャンセル</button>
+      <button class="btn btn-accent" id="settingsSaveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Import Modal -->
+<div class="modal-overlay" id="bulkOverlay">
+  <div class="modal bulk-modal">
+    <h2>📋 コピペ一括登録</h2>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">スケジュール情報をそのまま貼り付けてください。</p>
+    <div class="format-hint">
+      <strong>公式サイトからそのままコピペでOK！</strong><br>
+      複数行にまたがっていても、日付（4/3、4月3日 など）を自動で読み取ります。<br><br>
+      <strong>対応例：</strong>
+      <code>ミュージックステーション DREAM LIVE</code>
+      <code>開始 4/3（金）18:30</code>
+      <code>出演20:00頃</code>
+      <br>
+      <code>2026/4/15 BE:FIRST LIVE 東京ドーム</code>
+      <code>4月15日 ファンミーティング大阪</code>
+      <br>
+      カテゴリは自動判定（LIVE/Mステ/テレビ/リリース/イベント等）
+    </div>
+    <textarea id="bulkText" placeholder="ここにスケジュールを貼り付け..."></textarea>
+    <div id="bulkPreview"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="bulkPreviewBtn">プレビュー</button>
+      <button class="btn btn-outline" id="bulkCancelBtn">キャンセル</button>
+      <button class="btn btn-accent" id="bulkSaveBtn">登録する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== State =====
+  const STORAGE_KEY = 'bf_events';
+  const SETTINGS_KEY = 'bf_settings';
+  let events = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{"artist":"BE:FIRST","appName":"Schedule"}');
+  let currentYear, currentMonth; // 0-indexed month
+  let editingId = null;
+
+  // ===== Init =====
+  const today = new Date();
+  currentYear = today.getFullYear();
+  currentMonth = today.getMonth();
+  applySettings();
+  render();
+
+  // ===== Navigation =====
+  document.getElementById('prevMonth').onclick = () => { currentMonth--; if (currentMonth < 0) { currentMonth = 11; currentYear--; } render(); };
+  document.getElementById('nextMonth').onclick = () => { currentMonth++; if (currentMonth > 11) { currentMonth = 0; currentYear++; } render(); };
+  document.getElementById('todayBtn').onclick = () => { currentYear = today.getFullYear(); currentMonth = today.getMonth(); render(); };
+
+  // ===== Render =====
+  function render() {
+    document.getElementById('monthLabel').textContent = `${currentYear}年 ${currentMonth + 1}月`;
+    renderCalendar();
+    renderEventList();
+  }
+
+  function renderCalendar() {
+    const grid = document.getElementById('calendarGrid');
+    grid.innerHTML = '';
+
+    const firstDay = new Date(currentYear, currentMonth, 1);
+    const startDay = firstDay.getDay(); // 0=Sun
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const daysInPrev = new Date(currentYear, currentMonth, 0).getDate();
+
+    const totalCells = Math.ceil((startDay + daysInMonth) / 7) * 7;
+
+    for (let i = 0; i < totalCells; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'day-cell';
+
+      let year, month, day;
+
+      if (i < startDay) {
+        // Previous month
+        day = daysInPrev - startDay + i + 1;
+        month = currentMonth - 1;
+        year = currentYear;
+        if (month < 0) { month = 11; year--; }
+        cell.classList.add('other-month');
+      } else if (i >= startDay + daysInMonth) {
+        // Next month
+        day = i - startDay - daysInMonth + 1;
+        month = currentMonth + 1;
+        year = currentYear;
+        if (month > 11) { month = 0; year++; }
+        cell.classList.add('other-month');
+      } else {
+        day = i - startDay + 1;
+        month = currentMonth;
+        year = currentYear;
+      }
+
+      // Today highlight
+      if (year === today.getFullYear() && month === today.getMonth() && day === today.getDate()) {
+        cell.classList.add('today');
+      }
+
+      const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+      const num = document.createElement('div');
+      num.className = 'day-number';
+      num.textContent = day;
+      cell.appendChild(num);
+
+      // Events on this day
+      const dayEvents = events.filter(e => e.date === dateStr);
+      dayEvents.forEach(ev => {
+        const dot = document.createElement('span');
+        dot.className = `event-dot cat-${ev.category}`;
+        dot.textContent = ev.title;
+        dot.onclick = (e) => { e.stopPropagation(); openEdit(ev.id); };
+        cell.appendChild(dot);
+      });
+
+      cell.onclick = () => openAdd(dateStr);
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderEventList() {
+    const list = document.getElementById('eventList');
+    const title = document.getElementById('eventListTitle');
+    title.textContent = `${currentYear}年${currentMonth + 1}月の予定`;
+
+    const monthStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
+    const monthEvents = events
+      .filter(e => e.date.startsWith(monthStr))
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+
+    if (monthEvents.length === 0) {
+      list.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem;padding:8px;">この月の予定はありません</p>';
+      return;
+    }
+
+    list.innerHTML = monthEvents.map(ev => {
+      const catLabels = { live: 'LIVE', tv: 'TV/配信', release: 'リリース', event: 'イベント', other: 'その他' };
+      const timeStr = ev.time ? ` ${ev.time}` : '';
+      return `<div class="event-list-item" onclick="openEdit('${ev.id}')">
+        <span class="eli-date">${ev.date.slice(5)}${timeStr}</span>
+        <span class="eli-cat cat-${ev.category}">${catLabels[ev.category] || ev.category}</span>
+        <span class="eli-title">${escapeHtml(ev.title)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // ===== Modal =====
+  function openAdd(dateStr) {
+    editingId = null;
+    document.getElementById('modalTitle').textContent = '予定を追加';
+    document.getElementById('evTitle').value = '';
+    document.getElementById('evDate').value = dateStr || '';
+    document.getElementById('evTime').value = '';
+    document.getElementById('evCategory').value = 'live';
+    document.getElementById('evMemo').value = '';
+    document.getElementById('deleteBtn').style.display = 'none';
+    showModal();
+  }
+
+  function openEdit(id) {
+    const ev = events.find(e => e.id === id);
+    if (!ev) return;
+    editingId = id;
+    document.getElementById('modalTitle').textContent = '予定を編集';
+    document.getElementById('evTitle').value = ev.title;
+    document.getElementById('evDate').value = ev.date;
+    document.getElementById('evTime').value = ev.time || '';
+    document.getElementById('evCategory').value = ev.category;
+    document.getElementById('evMemo').value = ev.memo || '';
+    document.getElementById('deleteBtn').style.display = 'inline-block';
+    showModal();
+  }
+
+  function showModal() {
+    document.getElementById('modalOverlay').classList.add('active');
+    setTimeout(() => document.getElementById('evTitle').focus(), 100);
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+    editingId = null;
+  }
+
+  document.getElementById('cancelBtn').onclick = closeModal;
+  document.getElementById('modalOverlay').onclick = (e) => { if (e.target === e.currentTarget) closeModal(); };
+
+  document.getElementById('addBtn').onclick = () => {
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    openAdd(todayStr);
+  };
+
+  // ===== Save =====
+  document.getElementById('saveBtn').onclick = () => {
+    const title = document.getElementById('evTitle').value.trim();
+    const date = document.getElementById('evDate').value;
+    const time = document.getElementById('evTime').value;
+    const category = document.getElementById('evCategory').value;
+    const memo = document.getElementById('evMemo').value.trim();
+
+    if (!title) { showToast('タイトルを入力してください'); return; }
+    if (!date) { showToast('日付を選択してください'); return; }
+
+    if (editingId) {
+      const idx = events.findIndex(e => e.id === editingId);
+      if (idx !== -1) {
+        events[idx] = { ...events[idx], title, date, time, category, memo };
+      }
+      showToast('更新しました');
+    } else {
+      events.push({ id: generateId(), title, date, time, category, memo });
+      showToast('追加しました');
+    }
+
+    saveEvents();
+    closeModal();
+    render();
+  };
+
+  // ===== Delete =====
+  document.getElementById('deleteBtn').onclick = () => {
+    if (!editingId) return;
+    if (!confirm('この予定を削除しますか？')) return;
+    events = events.filter(e => e.id !== editingId);
+    saveEvents();
+    closeModal();
+    render();
+    showToast('削除しました');
+  };
+
+  // ===== ICS Export =====
+  document.getElementById('exportIcsBtn').onclick = () => {
+    if (events.length === 0) {
+      showToast('書き出す予定がありません');
+      return;
+    }
+
+    let ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//BE:FIRST Schedule//JP',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:BE:FIRST Schedule',
+      'X-WR-TIMEZONE:Asia/Tokyo',
+    ];
+
+    events.forEach(ev => {
+      const dtDate = ev.date.replace(/-/g, '');
+      let dtStart, dtEnd;
+
+      if (ev.time) {
+        const t = ev.time.replace(':', '') + '00';
+        dtStart = `DTSTART;TZID=Asia/Tokyo:${dtDate}T${t}`;
+        // Default 2 hour duration
+        const startH = parseInt(ev.time.split(':')[0]);
+        const startM = parseInt(ev.time.split(':')[1]);
+        let endH = startH + 2;
+        let endM = startM;
+        if (endH >= 24) endH = 23;
+        const endT = String(endH).padStart(2,'0') + String(endM).padStart(2,'0') + '00';
+        dtEnd = `DTEND;TZID=Asia/Tokyo:${dtDate}T${endT}`;
+      } else {
+        dtStart = `DTSTART;VALUE=DATE:${dtDate}`;
+        dtEnd = `DTEND;VALUE=DATE:${dtDate}`;
+      }
+
+      const catLabels = { live: 'LIVE', tv: 'TV/配信', release: 'リリース', event: 'イベント', other: 'その他' };
+      const desc = [catLabels[ev.category] || '', ev.memo || ''].filter(Boolean).join('\\n');
+
+      ics.push('BEGIN:VEVENT');
+      ics.push(`UID:${ev.id}@befirst-schedule`);
+      ics.push(`DTSTAMP:${formatNowUTC()}`);
+      ics.push(dtStart);
+      ics.push(dtEnd);
+      ics.push(`SUMMARY:${escapeIcs(ev.title)}`);
+      if (desc) ics.push(`DESCRIPTION:${escapeIcs(desc)}`);
+      ics.push('END:VEVENT');
+    });
+
+    ics.push('END:VCALENDAR');
+
+    const blob = new Blob([ics.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'befirst_schedule.ics';
+    a.click();
+    URL.revokeObjectURL(url);
+
+    showToast('.icsファイルをダウンロードしました！');
+  };
+
+  // ===== Helpers =====
+  function saveEvents() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+  }
+
+  function generateId() {
+    return 'ev_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function escapeIcs(str) {
+    return str.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  }
+
+  function formatNowUTC() {
+    const d = new Date();
+    return d.getUTCFullYear() +
+      String(d.getUTCMonth()+1).padStart(2,'0') +
+      String(d.getUTCDate()).padStart(2,'0') + 'T' +
+      String(d.getUTCHours()).padStart(2,'0') +
+      String(d.getUTCMinutes()).padStart(2,'0') +
+      String(d.getUTCSeconds()).padStart(2,'0') + 'Z';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ===== Settings =====
+  function applySettings() {
+    const display = `${settings.artist} ${settings.appName}`;
+    document.querySelector('header h1').textContent = display;
+    document.title = display;
+  }
+
+  document.getElementById('settingsBtn').onclick = () => {
+    document.getElementById('settingArtist').value = settings.artist;
+    document.getElementById('settingAppName').value = settings.appName;
+    document.getElementById('settingsPreviewTitle').textContent = `${settings.artist} ${settings.appName}`;
+    document.getElementById('settingsOverlay').classList.add('active');
+  };
+
+  // リアルタイムプレビュー
+  document.getElementById('settingArtist').oninput =
+  document.getElementById('settingAppName').oninput = () => {
+    const a = document.getElementById('settingArtist').value || 'アーティスト名';
+    const n = document.getElementById('settingAppName').value || 'Schedule';
+    document.getElementById('settingsPreviewTitle').textContent = `${a} ${n}`;
+  };
+
+  document.getElementById('settingsCancelBtn').onclick = () => {
+    document.getElementById('settingsOverlay').classList.remove('active');
+  };
+  document.getElementById('settingsOverlay').onclick = (e) => {
+    if (e.target === e.currentTarget) document.getElementById('settingsOverlay').classList.remove('active');
+  };
+
+  document.getElementById('settingsSaveBtn').onclick = () => {
+    const artist = document.getElementById('settingArtist').value.trim();
+    const appName = document.getElementById('settingAppName').value.trim();
+    if (!artist) { showToast('アーティスト名を入力してください'); return; }
+    settings.artist = artist;
+    settings.appName = appName || 'Schedule';
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    applySettings();
+    document.getElementById('settingsOverlay').classList.remove('active');
+    showToast('設定を保存しました！');
+  };
+
+  // ===== Bulk Import =====
+  document.getElementById('bulkBtn').onclick = () => {
+    document.getElementById('bulkText').value = '';
+    document.getElementById('bulkPreview').innerHTML = '';
+    document.getElementById('bulkOverlay').classList.add('active');
+    setTimeout(() => document.getElementById('bulkText').focus(), 100);
+  };
+
+  document.getElementById('bulkCancelBtn').onclick = () => {
+    document.getElementById('bulkOverlay').classList.remove('active');
+  };
+  document.getElementById('bulkOverlay').onclick = (e) => {
+    if (e.target === e.currentTarget) document.getElementById('bulkOverlay').classList.remove('active');
+  };
+
+  function parseBulkText(text) {
+    const thisYear = new Date().getFullYear();
+    const results = [];
+
+    // ===== Step 1: テキスト全体から日付を探す =====
+    // 対応する日付パターン（行のどこにあってもOK）
+    const datePatterns = [
+      // 2026/4/3, 2026-4-3
+      { re: /(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/, yearIdx: 1, monthIdx: 2, dayIdx: 3 },
+      // 2026年4月3日
+      { re: /(\d{4})年(\d{1,2})月(\d{1,2})日/, yearIdx: 1, monthIdx: 2, dayIdx: 3 },
+      // 4/3（金）, 4/3(金), 4/3 ← 年なし
+      { re: /(?<!\d[\/\-])(\d{1,2})[\/\-](\d{1,2})(?:\s*[\(（][日月火水木金土][\)）])?/, yearIdx: null, monthIdx: 1, dayIdx: 2 },
+      // 4月3日（金）, 4月3日
+      { re: /(\d{1,2})月(\d{1,2})日(?:\s*[\(（][日月火水木金土][\)）])?/, yearIdx: null, monthIdx: 1, dayIdx: 2 },
+    ];
+
+    function extractDate(str) {
+      for (const pat of datePatterns) {
+        const m = str.match(pat.re);
+        if (m) {
+          const year = pat.yearIdx ? parseInt(m[pat.yearIdx]) : thisYear;
+          const month = parseInt(m[pat.monthIdx]);
+          const day = parseInt(m[pat.dayIdx]);
+          if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+            return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+          }
+        }
+      }
+      return null;
+    }
+
+    function extractTime(str) {
+      // 18:30, 20:00 etc.
+      const m = str.match(/(\d{1,2}):(\d{2})/);
+      if (m) {
+        const h = parseInt(m[1]), min = parseInt(m[2]);
+        if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+          return String(h).padStart(2,'0') + ':' + String(min).padStart(2,'0');
+        }
+      }
+      return null;
+    }
+
+    function detectCategory(allText) {
+      if (/ライブ|LIVE|コンサート|concert|公演|ツアー|tour/i.test(allText)) return 'live';
+      if (/tv|テレビ|配信|番組|出演|放送|ラジオ|ステーション|Mステ/i.test(allText)) return 'tv';
+      if (/リリース|発売|cd|dvd|配信開始|新曲|アルバム|mv/i.test(allText)) return 'release';
+      if (/イベント|フェス|fest|握手|サイン|ファンミ/i.test(allText)) return 'event';
+      return 'other';
+    }
+
+    // ===== Step 2: テキストをブロックに分割 =====
+    // まず全体を1つのブロックとして処理を試みる
+    const fullText = text.trim();
+    const lines = fullText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+    // 空行で区切られたブロックに分割（公式サイトは複数イベントを空行で区切ることが多い）
+    const blocks = [];
+    let currentBlock = [];
+
+    for (const line of fullText.split('\n')) {
+      if (line.trim() === '') {
+        if (currentBlock.length > 0) {
+          blocks.push(currentBlock.join('\n'));
+          currentBlock = [];
+        }
+      } else {
+        currentBlock.push(line.trim());
+      }
+    }
+    if (currentBlock.length > 0) blocks.push(currentBlock.join('\n'));
+
+    // ブロックがない場合は全体を1ブロックとして扱う
+    if (blocks.length === 0) blocks.push(fullText);
+
+    // ===== Step 3: 各ブロックからイベントを抽出 =====
+    for (const block of blocks) {
+      const blockLines = block.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      if (blockLines.length === 0) continue;
+
+      let date = null;
+      let startTime = null;
+      let endTime = null;
+      let appearTime = null;
+      const titleParts = [];
+      const memoParts = [];
+
+      for (const line of blockLines) {
+        const lineDate = extractDate(line);
+        const lineTime = extractTime(line);
+
+        // 「開始」「開演」「開場」を含む行 → 開始時間 + 日付
+        if (/開始|開演|OPEN|START/i.test(line)) {
+          if (lineDate && !date) date = lineDate;
+          if (lineTime) startTime = lineTime;
+          memoParts.push(line);
+        }
+        // 「終了」「終演」を含む行
+        else if (/終了|終演|END/i.test(line)) {
+          if (lineDate && !date) date = lineDate;
+          if (lineTime) endTime = lineTime;
+          memoParts.push(line);
+        }
+        // 「出演」を含む行 → 出演時間
+        else if (/出演/i.test(line)) {
+          if (lineDate && !date) date = lineDate;
+          if (lineTime) appearTime = lineTime;
+          memoParts.push(line);
+        }
+        // 「イベント時間」「放送時間」などのラベル行 → スキップ
+        else if (/^(イベント時間|放送時間|配信時間|公演時間)$/.test(line)) {
+          continue;
+        }
+        // 日付だけの行
+        else if (lineDate && line.replace(/[\d\/\-年月日（）\(\)\s日月火水木金土]/g, '').length === 0) {
+          if (!date) date = lineDate;
+        }
+        // それ以外 → タイトル候補
+        else {
+          // 日付を含む行でもタイトル部分がある場合
+          if (lineDate) {
+            if (!date) date = lineDate;
+            // 日付部分を除いた残りをタイトルに
+            let rest = line;
+            for (const pat of datePatterns) {
+              rest = rest.replace(pat.re, '').trim();
+            }
+            rest = rest.replace(/[\(（][日月火水木金土][\)）]/g, '').trim();
+            if (rest) titleParts.push(rest);
+          } else {
+            titleParts.push(line);
+          }
+        }
+      }
+
+      // 日付が見つからなかったブロックはスキップ
+      if (!date) continue;
+
+      // タイトル構築
+      let title = titleParts.join(' ').trim();
+      if (!title) title = blockLines[0]; // フォールバック: 最初の行をタイトルに
+
+      // 時間の優先順位: 出演時間 > 開始時間
+      const time = appearTime || startTime || '';
+
+      // メモ構築
+      let memo = '';
+      if (endTime) memo += `終了: ${endTime}`;
+      if (appearTime && startTime) memo += (memo ? ' / ' : '') + `開始: ${startTime}`;
+
+      // カテゴリ判定（全テキストから）
+      const category = detectCategory(block);
+
+      results.push({ date, time, category, title, memo });
+    }
+
+    // ===== Step 4: 旧フォーマットにも対応（1行1イベント形式）=====
+    // ブロック解析で何も取れなかった場合、行単位でも試す
+    if (results.length === 0) {
+      for (const line of lines) {
+        const date = extractDate(line);
+        if (!date) continue;
+
+        let rest = line;
+        for (const pat of datePatterns) {
+          rest = rest.replace(pat.re, '').trim();
+        }
+        rest = rest.replace(/[\(（][日月火水木金土][\)）]/g, '').trim();
+
+        const time = extractTime(rest) || '';
+        if (time) rest = rest.replace(/\d{1,2}:\d{2}\s*/, '').trim();
+
+        let title = rest.replace(/^[\s　\-–—:：]+/, '').trim();
+        if (!title) continue;
+
+        const category = detectCategory(title);
+        results.push({ date, time, category, title, memo: '' });
+      }
+    }
+
+    return results;
+  }
+
+  document.getElementById('bulkPreviewBtn').onclick = () => {
+    const text = document.getElementById('bulkText').value;
+    const parsed = parseBulkText(text);
+    const previewDiv = document.getElementById('bulkPreview');
+
+    if (parsed.length === 0) {
+      previewDiv.innerHTML = '<p style="color:var(--accent);font-size:0.85rem;margin-top:8px;">読み取れる予定がありません。日付を含む行を入力してください。</p>';
+      return;
+    }
+
+    const catLabels = { live: 'LIVE', tv: 'TV/配信', release: 'リリース', event: 'イベント', other: 'その他' };
+
+    previewDiv.innerHTML = `
+      <div class="preview-count">${parsed.length}件の予定を検出しました</div>
+      <div class="preview-list">
+        ${parsed.map(p => `<div class="preview-item">
+          <span class="pi-date">${p.date}</span>
+          ${p.time ? `<span> ${p.time}</span>` : ''}
+          <span class="pi-cat"> [${catLabels[p.category]}]</span>
+          <span> ${escapeHtml(p.title)}</span>
+        </div>`).join('')}
+      </div>
+    `;
+  };
+
+  document.getElementById('bulkSaveBtn').onclick = () => {
+    const text = document.getElementById('bulkText').value;
+    const parsed = parseBulkText(text);
+
+    if (parsed.length === 0) {
+      showToast('登録できる予定がありません');
+      return;
+    }
+
+    parsed.forEach(p => {
+      events.push({
+        id: generateId(),
+        title: p.title,
+        date: p.date,
+        time: p.time,
+        category: p.category,
+        memo: p.memo
+      });
+    });
+
+    saveEvents();
+    document.getElementById('bulkOverlay').classList.remove('active');
+    render();
+    showToast(`${parsed.length}件の予定を登録しました！`);
+  };
+
+  // Keyboard shortcut
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeModal();
+      document.getElementById('bulkOverlay').classList.remove('active');
+      document.getElementById('settingsOverlay').classList.remove('active');
+    }
+  });
+</script>
+</body>
+</html>
